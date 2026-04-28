@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Framework — Opportunity Lifecycle</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:          #0D0F14;
+  --surface:     #13161D;
+  --surface2:    #1A1E28;
+  --surface3:    #212636;
+  --border:      rgba(255,255,255,0.07);
+  --border2:     rgba(255,255,255,0.13);
+  --text:        #EEF0F5;
+  --text2:       #8B90A0;
+  --text3:       #555A6A;
+  --p1:          #4E8FE8;
+  --p1l:         rgba(78,143,232,0.12);
+  --p2:          #4EC98E;
+  --p2l:         rgba(78,201,142,0.12);
+  --p3:          #F5A623;
+  --p3l:         rgba(245,166,35,0.12);
+  --p4:          #C46EF0;
+  --p4l:         rgba(196,110,240,0.12);
+  --p5:          #F06E6E;
+  --p5l:         rgba(240,110,110,0.12);
+  --success:     #4EC98E;
+  --warn:        #F5A623;
+  --radius:      10px;
+  --radius-lg:   16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── Noise texture overlay ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: .5;
+}
+
+/* ── Header ── */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: rgba(13,15,20,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+.header-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+.header-logo span { color: var(--p1); }
+
+.header-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav-btn {
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.nav-btn:hover { color: var(--text); border-color: var(--border2); }
+.nav-btn.active { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+
+.header-score {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-pill {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--success);
+  font-weight: 500;
+}
+
+/* ── Main layout ── */
+.main { position: relative; z-index: 1; }
+
+/* ── Hero ── */
+.hero {
+  padding: 4rem 2rem 3rem;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--p1);
+  margin-bottom: 1rem;
+}
+
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 1.25rem;
+}
+.hero h1 em { font-style: italic; color: var(--p1); }
+
+.hero-sub {
+  font-size: 15px;
+  color: var(--text2);
+  max-width: 580px;
+  margin: 0 auto 2rem;
+  line-height: 1.7;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: .875rem 1.5rem;
+  text-align: center;
+  min-width: 100px;
+}
+.stat-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2rem;
+  color: var(--text);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 3px;
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+/* ── Section container ── */
+.section { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+.section-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.5rem;
+  color: var(--text);
+  margin-bottom: .25rem;
+}
+.section-sub {
+  font-size: 13px;
+  color: var(--text2);
+  margin-bottom: 1.5rem;
+}
+
+/* ── View tabs ── */
+.view-container { display: none; }
+.view-container.active { display: block; }
+
+/* ── KPI Grid ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.125rem 1.25rem;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--accent, var(--p1));
+  transition: width .2s;
+}
+.kpi-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.kpi-card:hover::before { width: 5px; }
+
+.kpi-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: .1em;
+  margin-bottom: 6px;
+}
+.kpi-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.kpi-def {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 10px;
+  line-height: 1.55;
+}
+.kpi-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--success);
+  background: rgba(78,201,142,0.1);
+  border: 1px solid rgba(78,201,142,0.2);
+  border-radius: 5px;
+  padding: 3px 8px;
+}
+.kpi-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.kpi-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── Pillar cards ── */
+.pillars-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pillar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color .2s;
+}
+.pillar-card:hover { border-color: var(--border2); }
+
+.pillar-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pillar-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pillar-label {
+  flex: 1;
+}
+.pillar-code {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: .1em;
+  margin-bottom: 2px;
+}
+.pillar-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pillar-phase {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid;
+  flex-shrink: 0;
+}
+
+.pillar-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.pillar-chevron {
+  color: var(--text3);
+  transition: transform .25s;
+  flex-shrink: 0;
+}
+.pillar-card.open .pillar-chevron { transform: rotate(180deg); }
+
+.pillar-body {
+  display: none;
+  border-top: 1px solid var(--border);
+}
+.pillar-card.open .pillar-body { display: block; }
+
+.pillar-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+.pillar-col {
+  padding: 1rem 1.25rem;
+}
+.pillar-col + .pillar-col {
+  border-left: 1px solid var(--border);
+}
+
+.col-head {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: .75rem;
+}
+
+.task-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  padding: 5px 7px;
+  border-radius: 6px;
+  transition: background .15s;
+}
+.task-item:hover { background: var(--surface2); }
+
+.task-cb {
+  width: 15px; height: 15px;
+  border: 1.5px solid var(--border2);
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .15s;
+  background: var(--surface);
+}
+.task-cb.done { background: var(--success); border-color: var(--success); }
+.task-cb.done::after {
+  content: '';
+  display: block;
+  width: 4px; height: 7px;
+  border: 1.5px solid #fff;
+  border-top: none; border-left: none;
+  transform: rotate(45deg) translate(-0.5px,-1px);
+}
+
+.task-text {
+  font-size: 12.5px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+.task-text.done { color: var(--text3); text-decoration: line-through; }
+
+.sc-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.sc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+.sc-tick {
+  font-size: 11px;
+  color: var(--p2);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.pillar-footer {
+  background: var(--surface2);
+  padding: .75rem 1.25rem;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.pillar-kpi {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+}
+.pillar-progress-wrap {
+  flex: 1;
+  max-width: 200px;
+}
+.pillar-prog-bg {
+  height: 3px;
+  background: var(--surface3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.pillar-prog-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
+}
+.pillar-prog-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 3px;
+}
+
+/* ── Task board (phase view) ── */
+.phase-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.phase-col-head {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: .5rem .875rem;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
+  font-weight: 500;
+}
+.phase-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 200px;
+}
+.phase-tasks { padding: .75rem; display: flex; flex-direction: column; gap: 6px; }
+
+.phase-task {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: .625rem .75rem;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .15s;
+  position: relative;
+  padding-left: .875rem;
+}
+.phase-task::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 7px 0 0 7px;
+  background: var(--pillar-color, var(--p1));
+}
+.phase-task:hover { border-color: var(--border2); background: var(--surface3); }
+.phase-task.done { opacity: .45; }
+.phase-task.done .pt-text { text-decoration: line-through; }
+.pt-pillar {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--text3);
+  margin-bottom: 3px;
+}
+
+/* ── Report panel ── */
+.report-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 1.5rem;
+}
+
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+}
+.report-card-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+.pillar-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pbr-label { font-size: 12px; color: var(--text2); width: 140px; flex-shrink: 0; }
+.pbr-track { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.pbr-fill { height: 100%; border-radius: 3px; transition: width .5s; }
+.pbr-pct { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); width: 32px; text-align: right; }
+
+.objective-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.7;
+  margin-bottom: 1.5rem;
+  border-left: 3px solid var(--p1);
+}
+
+/* ── Overall progress ── */
+.overall-prog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.prog-ring {
+  width: 80px; height: 80px;
+  flex-shrink: 0;
+  position: relative;
+}
+.prog-ring svg { transform: rotate(-90deg); }
+.prog-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.2rem;
+  color: var(--text);
+}
+.prog-details { flex: 1; }
+.prog-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.prog-sub { font-size: 12px; color: var(--text2); }
+.prog-nums {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: .75rem;
+}
+.prog-num { text-align: center; }
+.prog-num-val {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.6rem;
+  color: var(--text);
+  line-height: 1;
+}
+.prog-num-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-top: 2px;
+}
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp .35s ease forwards; }
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+  .pillar-columns { grid-template-columns: 1fr; }
+  .pillar-col + .pillar-col { border-left: none; border-top: 1px solid var(--border); }
+  .phase-board { grid-template-columns: 1fr; }
+  .report-section { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-logo">EXCEL<span>ERATE</span> / QA</div>
+  <nav class="header-nav">
+    <button class="nav-btn active" onclick="showView('overview')">Overview</button>
+    <button class="nav-btn" onclick="showView('pillars')">Pillars</button>
+    <button class="nav-btn" onclick="showView('kpis')">KPIs</button>
+    <button class="nav-btn" onclick="showView('board')">Task Board</button>
+    <button class="nav-btn" onclick="showView('report')">Report</button>
+  </nav>
+  <div class="header-score">
+    <span>Progress</span>
+    <span class="score-pill" id="header-pct">0%</span>
+  </div>
+</header>
+
+<main class="main">
+
+<!-- ═══ OVERVIEW ═══ -->
+<div class="view-container active" id="view-overview">
+  <div class="hero">
+    <div class="hero-eyebrow">QA Framework · Opportunity Lifecycle</div>
+    <h1>Quality at <em>every</em><br>stage of delivery</h1>
+    <p class="hero-sub">A structured framework covering pre-launch validation, functional testing, live monitoring, intern tracking, and insight generation — across 31 tasks in 5 pillars.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">Pillars</div></div>
+      <div class="stat"><div class="stat-num">31</div><div class="stat-label">Tasks</div></div>
+      <div class="stat"><div class="stat-num">8</div><div class="stat-label">KPIs</div></div>
+      <div class="stat"><div class="stat-num" id="overview-done">0</div><div class="stat-label">Completed</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="objective-box">
+      <strong style="color:var(--text)">QA Objective —</strong> To ensure every learning opportunity meets defined quality standards before, during, and after delivery — protecting learner experience, validating content integrity, driving continuous improvement through structured feedback analysis, and ensuring all stakeholders receive timely, evidence-based insights.
+    </div>
+
+    <!-- Pillar summary cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px" id="overview-pillars"></div>
+  </div>
+</div>
+
+<!-- ═══ PILLARS ═══ -->
+<div class="view-container" id="view-pillars">
+  <div class="section" style="padding-top:2rem">
+    <div class="section-title">QA Pillars</div>
+    <div class="section-sub">Click any pillar to expand tasks and success criteria. Tick tasks as you complete them.</div>
+    <div class="pillars-grid" id="pillars-container"></div>
+  </div>
+</div>
+
+<!-- ═══ KPIs ═══ -->
+<div class="view-container" id="view-kpis">
+  <div class="section" style="padding-top:2rem">
+    <div class="section-title">Key Performance Indicators</div>
+    <div class="section-sub">8 KPIs measuring quality across the full opportunity lifecycle.</div>
+    <div class="kpi-grid" id="kpis-container"></div>
+  </div>
+</div>
+
+<!-- ═══ BOARD ═══ -->
+<div class="view-container" id="view-board">
+  <div class="section" style="padding-top:2rem">
+    <div class="section-title">Task Board</div>
+    <div class="section-sub">All 31 tasks organised by delivery phase. Tick to mark complete.</div>
+    <div class="phase-board" id="board-container"></div>
+  </div>
+</div>
+
+<!-- ═══ REPORT ═══ -->
+<div class="view-container" id="view-report">
+  <div class="section" style="padding-top:2rem">
+    <div class="section-title">QA Progress Report</div>
+    <div class="section-sub">Live summary based on your checklist progress.</div>
+    <div class="overall-prog">
+      <div class="prog-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--surface3)" stroke-width="6"/>
+          <circle id="ring-circle" cx="40" cy="40" r="32" fill="none"
+            stroke="var(--p2)" stroke-width="6" stroke-linecap="round"
+            stroke-dasharray="201" stroke-dashoffset="201" style="transition:stroke-dashoffset .6s"/>
+        </svg>
+        <div class="prog-ring-label" id="ring-label">0%</div>
+      </div>
+      <div class="prog-details">
+        <div class="prog-title">Overall Completion</div>
+        <div class="prog-sub">Across all 5 pillars and 31 tasks</div>
+        <div class="prog-nums">
+          <div class="prog-num"><div class="prog-num-val" id="rpt-done">0</div><div class="prog-num-label">Done</div></div>
+          <div class="prog-num"><div class="prog-num-val" id="rpt-total">31</div><div class="prog-num-label">Total</div></div>
+          <div class="prog-num"><div class="prog-num-val" id="rpt-pct">0%</div><div class="prog-num-label">Complete</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-card">
+        <div class="report-card-title">Pillar Completion</div>
+        <div id="rpt-pillars"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">Phase Summary</div>
+        <div id="rpt-phases"></div>
+      </div>
+    </div>
+
+    <div class="report-card" style="margin-bottom:1rem">
+      <div class="report-card-title">KPI Tracker — Targets</div>
+      <div id="rpt-kpis" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+
+const PILLARS = [
+  {
+    id: "p1", code: "P1", color: "var(--p1)", light: "var(--p1l)",
+    name: "Pre-Launch Content QA",
+    phase: "Pre-Launch",
+    kpiLink: "KPI 1 · KPI 7",
+    tasks: [
+      "Review opportunity content before go-live",
+      "Validate opportunity against QA Rubric",
+      "Share approval status with EDT",
+      "Confirm opportunity is ready for testing",
+      "Apply for opportunity before learners",
+    ],
+    successCriteria: [
+      "100% of content reviewed against QA Rubric before go-live",
+      "Approval/rejection status shared with EDT within 24 hrs",
+      "Zero unapproved opportunities progress to learner testing",
+      "QA reviewer applies for opportunity before any learner access",
+      "All rubric checklist items signed off with documented evidence",
+    ]
+  },
+  {
+    id: "p2", code: "P2", color: "var(--p2)", light: "var(--p2l)",
+    name: "Functional Testing & Issue Management",
+    phase: "Pre-Launch",
+    kpiLink: "KPI 2 · KPI 7",
+    tasks: [
+      "Conduct functional testing",
+      "Document all issues, bugs, and observations",
+      "Share structured feedback with stakeholders",
+      "Track fixes and confirm resolution",
+      "Approve final version for learner access",
+    ],
+    successCriteria: [
+      "All functional test cases executed and outcomes recorded",
+      "Every issue documented with steps, severity, and screenshot",
+      "Structured feedback shared with stakeholders within 48 hrs",
+      "100% of critical/high issues resolved and re-tested before approval",
+      "Final version sign-off obtained before learner access",
+    ]
+  },
+  {
+    id: "p3", code: "P3", color: "var(--p3)", light: "var(--p3l)",
+    name: "Live Delivery Monitoring",
+    phase: "Live",
+    kpiLink: "KPI 3 · KPI 4",
+    tasks: [
+      "Join calls anonymously for observation",
+      "Monitor learner participation and engagement",
+      "Ensure smooth user experience during live phase",
+      "Collect feedback forms from learners",
+      "Collect recorded videos (if applicable)",
+    ],
+    successCriteria: [
+      "QA reviewer observes ≥1 live session anonymously",
+      "Learner participation rate ≥75% across all live sessions",
+      "Zero unresolved UX issues during live phase",
+      "Feedback forms collected from ≥85% of learners",
+      "All recordings stored within 24 hrs of session end",
+    ]
+  },
+  {
+    id: "p4", code: "P4", color: "var(--p4)", light: "var(--p4l)",
+    name: "Intern Submission & Feedback Tracking",
+    phase: "Live / Post",
+    kpiLink: "KPI 4 · KPI 6",
+    tasks: [
+      "Gather feedback on interns' experience with support",
+      "Confirm 360° feedback form submission by interns",
+      "Track submission of deliverables by interns",
+      "Identify interns with missing submissions",
+      "Inform interns about missing documents/pending tasks",
+    ],
+    successCriteria: [
+      "Experience feedback gathered from ≥85% of interns",
+      "360° form submission confirmed for all eligible interns",
+      "Tracking sheet updated weekly with zero blank entries",
+      "Missing submissions identified within 24 hrs of deadline",
+      "All interns with missing items notified within 48 hrs",
+    ]
+  },
+  {
+    id: "p5", code: "P5", color: "var(--p5)", light: "var(--p5l)",
+    name: "Feedback Analysis & Insight Generation",
+    phase: "Post-Delivery",
+    kpiLink: "KPI 5 · KPI 8",
+    tasks: [
+      "Evaluate feedback forms for insights",
+      "Review submitted videos for performance & engagement",
+      "Segregate feedback for Design team",
+      "Share relevant insights with Design department",
+      "Perform data analysis on participation & feedback",
+      "Identify trends and key findings",
+      "Analyze learning curves and performance gaps",
+      "Highlight areas of improvement for future opportunities",
+      "Prepare summary report with recommendations",
+      "Share insights with stakeholders",
+      "Archive reports and feedback for future reference",
+    ],
+    successCriteria: [
+      "100% of feedback forms evaluated within 5 business days",
+      "All videos reviewed and scored against performance rubric",
+      "Design feedback separated and shared within 3 business days",
+      "Data analysis covers participation, submission, and themes",
+      "≥3 key trends identified and documented per cohort",
+      "Learning curve and performance gap analysis in every report",
+      "Summary report with recommendations shared with stakeholders",
+      "All reports archived within 5 days of sign-off",
+    ]
+  }
+];
+
+const KPIS = [
+  { num:"KPI 1", name:"Content Approval Rate", def:"% of opportunities approved without rework on first QA review", target:"≥ 90%", freq:"Per opportunity", owner:"QA Reviewer", color:"var(--p1)" },
+  { num:"KPI 2", name:"Bug Resolution Rate", def:"% of documented issues resolved before learner go-live", target:"100%", freq:"Per opportunity", owner:"QA Reviewer / EDT", color:"var(--p2)" },
+  { num:"KPI 3", name:"Learner Participation Rate", def:"% of enrolled learners actively submitting deliverables", target:"≥ 75%", freq:"Weekly", owner:"PEA", color:"var(--p3)" },
+  { num:"KPI 4", name:"360° Feedback Submission Rate", def:"% of eligible interns submitting all 3 Week 4 forms", target:"≥ 85%", freq:"Week 4", owner:"PEA", color:"var(--p4)" },
+  { num:"KPI 5", name:"Feedback Evaluation Turnaround", def:"Time from feedback collection to insights shared", target:"≤ 5 biz days", freq:"Per cohort", owner:"QA Reviewer", color:"var(--p5)" },
+  { num:"KPI 6", name:"Deliverable Submission Compliance", def:"% of interns with zero missing submissions across all weeks", target:"≥ 80%", freq:"Weekly", owner:"PEA", color:"var(--p4)" },
+  { num:"KPI 7", name:"Issue Documentation Completeness", def:"% of observed issues formally documented with reproduction steps", target:"100%", freq:"Per testing cycle", owner:"QA Reviewer", color:"var(--p2)" },
+  { num:"KPI 8", name:"Report Archival Compliance", def:"% of summary reports archived within SLA after cohort close", target:"100%", freq:"Per cohort", owner:"QA Reviewer", color:"var(--p5)" },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let checked = {};
+
+function taskKey(pillarId, taskIdx) { return `${pillarId}_${taskIdx}`; }
+
+function toggleTask(pillarId, taskIdx) {
+  const key = taskKey(pillarId, taskIdx);
+  checked[key] = !checked[key];
+  updateAllUI();
+}
+
+function getProgress() {
+  let total = 0, done = 0;
+  PILLARS.forEach(p => {
+    total += p.tasks.length;
+    p.tasks.forEach((_, i) => { if (checked[taskKey(p.id, i)]) done++; });
+  });
+  return { total, done, pct: total ? Math.round(done/total*100) : 0 };
+}
+
+function getPillarProgress(p) {
+  const done = p.tasks.filter((_, i) => checked[taskKey(p.id, i)]).length;
+  return { done, total: p.tasks.length, pct: Math.round(done/p.tasks.length*100) };
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+
+function renderOverview() {
+  const container = document.getElementById('overview-pillars');
+  container.innerHTML = '';
+  PILLARS.forEach(p => {
+    const pr = getPillarProgress(p);
+    const el = document.createElement('div');
+    el.style.cssText = `background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.125rem;cursor:pointer;transition:all .2s;border-top:3px solid ${p.color}`;
+    el.innerHTML = `
+      <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.1em;margin-bottom:5px">${p.code} · ${p.phase}</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;line-height:1.4">${p.name}</div>
+      <div style="height:3px;background:var(--surface3);border-radius:2px;overflow:hidden;margin-bottom:6px">
+        <div style="height:100%;width:${pr.pct}%;background:${p.color};border-radius:2px;transition:width .4s"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)">
+        <span>${pr.done}/${pr.total} tasks</span><span>${pr.pct}%</span>
+      </div>`;
+    el.addEventListener('mouseenter', () => el.style.borderColor = `${p.color}`);
+    el.addEventListener('mouseleave', () => el.style.borderColor = 'var(--border)');
+    el.addEventListener('click', () => { showView('pillars'); });
+    container.appendChild(el);
+  });
+  document.getElementById('overview-done').textContent = getProgress().done;
+}
+
+function renderPillars() {
+  const container = document.getElementById('pillars-container');
+  if (container.children.length > 0) { updatePillarProgressBars(); return; }
+  PILLARS.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'pillar-card open';
+    el.id = `pillar_card_${p.id}`;
+
+    const phaseColors = {
+      "Pre-Launch":   { c: "var(--p1)", bg: "var(--p1l)" },
+      "Live":         { c: "var(--p3)", bg: "var(--p3l)" },
+      "Live / Post":  { c: "var(--p4)", bg: "var(--p4l)" },
+      "Post-Delivery":{ c: "var(--p5)", bg: "var(--p5l)" },
+    };
+    const pc = phaseColors[p.phase] || { c:"var(--p1)", bg:"var(--p1l)" };
+
+    const tasksHTML = p.tasks.map((t, i) => {
+      const done = !!checked[taskKey(p.id, i)];
+      return `<li class="task-item" onclick="toggleTask('${p.id}',${i});event.stopPropagation()">
+        <div class="task-cb ${done?'done':''}" id="cb_${p.id}_${i}"></div>
+        <span class="task-text ${done?'done':''}" id="ct_${p.id}_${i}">${t}</span>
+      </li>`;
+    }).join('');
+
+    const scHTML = p.successCriteria.map(s =>
+      `<li class="sc-item"><span class="sc-tick">✓</span><span>${s}</span></li>`
+    ).join('');
+
+    const pr = getPillarProgress(p);
+    el.innerHTML = `
+      <div class="pillar-head" onclick="togglePillar('${p.id}')">
+        <div class="pillar-dot" style="background:${p.color}"></div>
+        <div class="pillar-label">
+          <div class="pillar-code">${p.code}</div>
+          <div class="pillar-name">${p.name}</div>
+        </div>
+        <span class="pillar-phase" style="color:${pc.c};border-color:${pc.c};background:${pc.bg}">${p.phase}</span>
+        <span class="pillar-count" id="pcount_${p.id}">${pr.done}/${pr.total}</span>
+        <svg class="pillar-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="pillar-body">
+        <div class="pillar-columns">
+          <div class="pillar-col">
+            <div class="col-head">Tasks</div>
+            <ul class="task-list">${tasksHTML}</ul>
+          </div>
+          <div class="pillar-col">
+            <div class="col-head">Success Criteria</div>
+            <ul class="sc-list">${scHTML}</ul>
+          </div>
+        </div>
+        <div class="pillar-footer">
+          <span class="pillar-kpi">${p.kpiLink}</span>
+          <div class="pillar-progress-wrap">
+            <div class="pillar-prog-bg">
+              <div class="pillar-prog-fill" id="pprog_${p.id}" style="width:${pr.pct}%;background:${p.color}"></div>
+            </div>
+            <div class="pillar-prog-label" id="ppct_${p.id}">${pr.pct}% complete</div>
+          </div>
+        </div>
+      </div>`;
+    container.appendChild(el);
+  });
+}
+
+function updatePillarProgressBars() {
+  PILLARS.forEach(p => {
+    const pr = getPillarProgress(p);
+    const fill = document.getElementById(`pprog_${p.id}`);
+    const label = document.getElementById(`ppct_${p.id}`);
+    const count = document.getElementById(`pcount_${p.id}`);
+    if (fill) fill.style.width = pr.pct + '%';
+    if (label) label.textContent = pr.pct + '% complete';
+    if (count) count.textContent = `${pr.done}/${pr.total}`;
+    p.tasks.forEach((_, i) => {
+      const cb = document.getElementById(`cb_${p.id}_${i}`);
+      const ct = document.getElementById(`ct_${p.id}_${i}`);
+      const done = !!checked[taskKey(p.id, i)];
+      if (cb) cb.className = `task-cb${done?' done':''}`;
+      if (ct) ct.className = `task-text${done?' done':''}`;
+    });
+  });
+}
+
+function togglePillar(id) {
+  document.getElementById(`pillar_card_${id}`)?.classList.toggle('open');
+}
+
+function renderKPIs() {
+  const container = document.getElementById('kpis-container');
+  if (container.children.length) return;
+  KPIS.forEach(k => {
+    const el = document.createElement('div');
+    el.className = 'kpi-card';
+    el.style.setProperty('--accent', k.color);
+    el.innerHTML = `
+      <div class="kpi-num">${k.num}</div>
+      <div class="kpi-name">${k.name}</div>
+      <div class="kpi-def">${k.def}</div>
+      <div class="kpi-target">🎯 Target: ${k.target}</div>
+      <div class="kpi-meta">
+        <span class="kpi-badge">${k.freq}</span>
+        <span class="kpi-badge">${k.owner}</span>
+      </div>`;
+    container.appendChild(el);
+  });
+}
+
+function renderBoard() {
+  const container = document.getElementById('board-container');
+  if (container.children.length) { updateBoardChecks(); return; }
+
+  const phases = [
+    { label: "Pre-Launch", color: "var(--p1)", bg: "var(--p1l)" },
+    { label: "Live",       color: "var(--p3)", bg: "var(--p3l)" },
+    { label: "Post-Delivery", color: "var(--p5)", bg: "var(--p5l)" },
+  ];
+
+  const phaseMap = {
+    "Pre-Launch": ["Live / Post"],
+    "Live": ["Live"],
+    "Post-Delivery": ["Post-Delivery"],
+  };
+
+  phases.forEach(ph => {
+    const col = document.createElement('div');
+    col.className = 'phase-col';
+    const headEl = document.createElement('div');
+    headEl.className = 'phase-col-head';
+    headEl.style.cssText = `color:${ph.color};background:${ph.bg}`;
+    headEl.textContent = ph.label;
+    col.appendChild(headEl);
+
+    const tasksDiv = document.createElement('div');
+    tasksDiv.className = 'phase-tasks';
+
+    PILLARS.forEach(p => {
+      const matchPhases = ph.label === "Pre-Launch"
+        ? ["Pre-Launch"]
+        : ph.label === "Live"
+        ? ["Live", "Live / Post"]
+        : ["Post-Delivery"];
+
+      if (!matchPhases.includes(p.phase)) return;
+
+      p.tasks.forEach((t, i) => {
+        const done = !!checked[taskKey(p.id, i)];
+        const el = document.createElement('div');
+        el.className = `phase-task${done?' done':''}`;
+        el.id = `bt_${p.id}_${i}`;
+        el.style.setProperty('--pillar-color', p.color);
+        el.innerHTML = `<div class="pt-pillar">${p.code}</div><div class="pt-text">${t}</div>`;
+        el.addEventListener('click', () => toggleTask(p.id, i));
+        tasksDiv.appendChild(el);
+      });
+    });
+
+    col.appendChild(tasksDiv);
+    container.appendChild(col);
+  });
+}
+
+function updateBoardChecks() {
+  PILLARS.forEach(p => {
+    p.tasks.forEach((_, i) => {
+      const el = document.getElementById(`bt_${p.id}_${i}`);
+      const done = !!checked[taskKey(p.id, i)];
+      if (!el) return;
+      el.classList.toggle('done', done);
+    });
+  });
+}
+
+function renderReport() {
+  const { total, done, pct } = getProgress();
+  document.getElementById('rpt-done').textContent = done;
+  document.getElementById('rpt-total').textContent = total;
+  document.getElementById('rpt-pct').textContent = pct + '%';
+  document.getElementById('ring-label').textContent = pct + '%';
+  const circle = document.getElementById('ring-circle');
+  const circ = 2 * Math.PI * 32;
+  circle.style.strokeDashoffset = circ - (circ * pct / 100);
+
+  // Pillar bars
+  const pillarDiv = document.getElementById('rpt-pillars');
+  pillarDiv.innerHTML = '';
+  PILLARS.forEach(p => {
+    const pr = getPillarProgress(p);
+    pillarDiv.innerHTML += `
+      <div class="pillar-bar-row">
+        <div class="pbr-label" style="color:${p.color}">${p.name.split('&')[0].trim()}</div>
+        <div class="pbr-track"><div class="pbr-fill" style="width:${pr.pct}%;background:${p.color}"></div></div>
+        <div class="pbr-pct">${pr.pct}%</div>
+      </div>`;
+  });
+
+  // Phase summary
+  const phaseDiv = document.getElementById('rpt-phases');
+  const phaseData = {};
+  PILLARS.forEach(p => {
+    const ph = p.phase;
+    if (!phaseData[ph]) phaseData[ph] = { total: 0, done: 0, color: p.color };
+    const pr = getPillarProgress(p);
+    phaseData[ph].total += pr.total;
+    phaseData[ph].done += pr.done;
+  });
+  phaseDiv.innerHTML = '';
+  Object.entries(phaseData).forEach(([phase, d]) => {
+    const pct = Math.round(d.done/d.total*100);
+    phaseDiv.innerHTML += `
+      <div class="pillar-bar-row">
+        <div class="pbr-label" style="color:${d.color}">${phase}</div>
+        <div class="pbr-track"><div class="pbr-fill" style="width:${pct}%;background:${d.color}"></div></div>
+        <div class="pbr-pct">${pct}%</div>
+      </div>`;
+  });
+
+  // KPI cards
+  const kpiDiv = document.getElementById('rpt-kpis');
+  if (!kpiDiv.children.length) {
+    KPIS.forEach(k => {
+      const el = document.createElement('div');
+      el.style.cssText = `background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:.875rem;border-left:3px solid ${k.color}`;
+      el.innerHTML = `
+        <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);margin-bottom:4px">${k.num}</div>
+        <div style="font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:4px">${k.name}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:${k.color}">${k.target}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">${k.owner}</div>`;
+      kpiDiv.appendChild(el);
+    });
+  }
+}
+
+function updateAllUI() {
+  const { pct } = getProgress();
+  document.getElementById('header-pct').textContent = pct + '%';
+  document.getElementById('overview-done').textContent = getProgress().done;
+  updatePillarProgressBars();
+  updateBoardChecks();
+  renderReport();
+  renderOverview();
+}
+
+// ── View switcher ─────────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('fade-up', 'active');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    if (btn.getAttribute('onclick').includes(name)) btn.classList.add('active');
+  });
+  if (name === 'pillars') renderPillars();
+  if (name === 'kpis')    renderKPIs();
+  if (name === 'board')   renderBoard();
+  if (name === 'report')  renderReport();
+  if (name === 'overview') renderOverview();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderOverview();
+renderReport();
+</script>
+</body>
+</html>
